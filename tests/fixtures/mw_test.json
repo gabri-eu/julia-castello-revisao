@@ -1,0 +1,35 @@
+[
+  {
+    "meta": {"id": "test:1", "uuid": "00000000-0000-0000-0000-000000000011", "src": "collegiate", "section": "alpha", "stems": ["test", "tests"], "offensive": false},
+    "hom": 1,
+    "hwi": {"hw": "test", "prs": [{"mw": "ˈtest"}]},
+    "fl": "noun",
+    "shortdef": ["(definição ilustrativa 1 do substantivo)", "(definição ilustrativa 2 do substantivo)"]
+  },
+  {
+    "meta": {"id": "test:2", "uuid": "00000000-0000-0000-0000-000000000012", "src": "collegiate", "section": "alpha", "stems": ["test", "tested", "testing"], "offensive": false},
+    "hom": 2,
+    "hwi": {"hw": "test"},
+    "fl": "verb",
+    "shortdef": ["(definição ilustrativa do verbo)"]
+  },
+  {
+    "meta": {"id": "test-drive", "uuid": "00000000-0000-0000-0000-000000000013", "src": "collegiate", "section": "alpha", "stems": ["test-drive"], "offensive": false},
+    "hwi": {"hw": "test-drive"},
+    "fl": "verb",
+    "shortdef": ["(definição ilustrativa de test-drive)"]
+  },
+  {
+    "meta": {"id": "test:3", "uuid": "00000000-0000-0000-0000-000000000014", "src": "collegiate", "section": "alpha", "stems": ["test"], "offensive": false},
+    "hom": 3,
+    "hwi": {"hw": "test"},
+    "fl": "adjective",
+    "shortdef": []
+  },
+  {
+    "meta": {"id": "con*test", "uuid": "00000000-0000-0000-0000-000000000015", "src": "collegiate", "section": "alpha", "stems": ["contest"], "offensive": false},
+    "hwi": {"hw": "con*test"},
+    "fl": "noun",
+    "shortdef": ["(definição ilustrativa de contest)"]
+  }
+]

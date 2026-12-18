@@ -1,0 +1,3 @@
+# Para desenvolver e rodar os testes no computador: pip install -r requirements-dev.txt
+-r requirements.txt
+pytest>=8

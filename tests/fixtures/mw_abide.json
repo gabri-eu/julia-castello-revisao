@@ -1,0 +1,20 @@
+[
+  {
+    "meta": {
+      "id": "abide",
+      "uuid": "00000000-0000-0000-0000-000000000001",
+      "sort": "010022000",
+      "src": "collegiate",
+      "section": "alpha",
+      "stems": ["abide", "abided", "abides", "abiding", "abode", "abider"],
+      "offensive": false
+    },
+    "hwi": {"hw": "abide", "prs": [{"mw": "ə-ˈbīd"}]},
+    "fl": "verb",
+    "shortdef": [
+      "to bear patiently : tolerate",
+      "to endure without yielding : withstand",
+      "to wait for : await"
+    ]
+  }
+]

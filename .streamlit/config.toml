@@ -1,0 +1,27 @@
+# Aparência do app: tons de papel, texto escuro e fonte serifada nos títulos
+# e nos trechos, para leitura confortável.
+[theme]
+base = "light"
+primaryColor = "#1F5F8B"
+backgroundColor = "#FBFAF7"
+secondaryBackgroundColor = "#F2EFE8"
+textColor = "#1F2328"
+linkColor = "#1F5F8B"
+borderColor = "#E2DED3"
+baseFontSize = 17
+baseRadius = "0.55rem"
+headingFont = "Literata:https://fonts.googleapis.com/css2?family=Literata:wght@500;600&display=swap, Georgia, serif"
+headingFontWeights = 600
+
+[theme.sidebar]
+backgroundColor = "#F2EFE8"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+# Arquivos enviados no Pente-fino e no Contador (em MB).
+maxUploadSize = 20

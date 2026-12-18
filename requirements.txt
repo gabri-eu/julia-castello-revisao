@@ -1,0 +1,5 @@
+# Dependências do app (o Streamlit Cloud instala a partir deste arquivo).
+streamlit>=1.68,<2
+requests>=2.32,<3
+beautifulsoup4>=4.12,<5
+lxml>=5,<7

@@ -1,0 +1,13 @@
+# Ambiente virtual e caches do Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Segredos (chaves de API) — NUNCA enviar para o GitHub
+.streamlit/secrets.toml
+
+# Sistema/editor
+.DS_Store
+.vscode/
+.idea/
