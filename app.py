@@ -24,6 +24,7 @@ PAGINAS = [
     st.Page("paginas/consistencia.py", title="Consistência", icon=":material/rule:"),
     st.Page("paginas/legibilidade.py", title="Legibilidade", icon=":material/insights:"),
     st.Page("paginas/contador.py", title="Contador", icon=":material/format_list_numbered:"),
+    st.Page("paginas/guia.py", title="Guia", icon=":material/help:"),
 ]
 
 st.navigation(PAGINAS, position="top").run()

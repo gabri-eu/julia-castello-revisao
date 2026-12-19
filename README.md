@@ -1,6 +1,6 @@
 # Mesa de Revisão
 
-App web (Python + Streamlit) com cinco ferramentas, pensado para uso no computador (os ajustes de cada ferramenta ficam na barra lateral):
+App web (Python + Streamlit) com cinco ferramentas, pensado para uso no computador (os ajustes de cada ferramenta ficam na barra lateral). Para quem vai usar o app, o guia completo, em linguagem simples, está em [docs/GUIA.md](docs/GUIA.md) e também na aba **Guia** do próprio app.
 
 - **Busca**: digite uma palavra ou expressão e veja, lado a lado, o que dizem o VOLP da ABL, o Priberam, o Michaelis, o Aulete, o dicionário de sinônimos do Dicio, os manuais de redação do Estadão, do Senado, da Câmara e da Presidência da República, o Blog da Dad Squarisi e o Merriam-Webster (inglês). Cada fonte mostra trechos curtos num cartão com a cor do seu grupo (ortografia, dicionários, sinônimos, estilo, inglês), o link "Abrir na fonte" e um botão "Citar" com a referência no estilo da ABNT.
 - **Pente-fino**: cole um texto (ou envie um .docx) e veja deslizes de digitação, pontuação, grafia anterior ao Acordo de 1990, redundâncias, palavras repetidas, aspas e parênteses sem par (abertos e não fechados, ou cruzados), aspas e travessões. Cada achado vem com a explicação, a troca sugerida e um atalho para conferir o termo na Busca.
@@ -65,13 +65,13 @@ Bom saber:
 
 ```
 app.py                 # entrada: menu com as páginas
-paginas/               # uma tela por arquivo (busca, pente_fino, consistencia, legibilidade, contador)
+paginas/               # uma tela por arquivo (busca, pente_fino, consistencia, legibilidade, contador, guia)
 fontes/                # uma fonte de consulta por arquivo + registro em __init__.py
 ferramentas/           # lógica das ferramentas (sem tela) e da leitura de .docx
 utils/                 # internet (limite de 1 consulta/s por site), cache, texto, estilo
 tests/                 # testes automáticos; fixtures/ guarda respostas reais dos sites
 dicionarios/           # manuais de redação guardados no app (Senado, Câmara, Presidência)
-docs/                  # plano original e notas técnicas das fontes
+docs/                  # guia de uso (GUIA.md), plano original e notas técnicas das fontes
 ```
 
 **Nova ferramenta:** crie `paginas/minha_ferramenta.py` e acrescente uma linha em `PAGINAS`, no `app.py`. Se houver lógica que dê para testar sem tela, coloque-a em `ferramentas/`.
