@@ -14,13 +14,15 @@ st.set_page_config(
     page_title="Mesa de Revisão",
     page_icon=":material/menu_book:",
     layout="centered",
-    initial_sidebar_state="auto",
+    initial_sidebar_state="expanded",  # o app é usado no computador
 )
 aplicar_estilo()
 
 PAGINAS = [
     st.Page("paginas/busca.py", title="Busca", icon=":material/search:", default=True),
     st.Page("paginas/pente_fino.py", title="Pente-fino", icon=":material/spellcheck:"),
+    st.Page("paginas/consistencia.py", title="Consistência", icon=":material/rule:"),
+    st.Page("paginas/legibilidade.py", title="Legibilidade", icon=":material/insights:"),
     st.Page("paginas/contador.py", title="Contador", icon=":material/format_list_numbered:"),
 ]
 

@@ -23,6 +23,7 @@ CATEGORIAS = {
     "redundancias": "Redundâncias",
     "repeticao": "Palavras repetidas",
     "pontuacao": "Pontuação e maiúsculas",
+    "pares": "Aspas e parênteses sem par",
     "aspas_tracos": "Aspas e travessões",
     "espacos": "Espaços",
 }
@@ -478,48 +479,83 @@ def _pontuacao(texto: str) -> Iterator[Achado]:
         texto, "pontuacao", r"([?!])\.(?!\.)",
         "Depois de interrogação ou exclamação não vai ponto final.", lambda m: m.group(1),
     )
-    yield from _parenteses(texto)
-    yield from _aspas_sem_par(texto)
     yield from _maiuscula_depois_do_ponto(texto)
 
 
-def _parenteses(texto: str) -> Iterator[Achado]:
-    pares = {")": "(", "]": "["}
-    for inicio, paragrafo in _paragrafos(texto):
+# --- Aspas e parênteses sem par -----------------------------------------------------------
+
+# Sinal que fecha -> sinal que abre.
+_FECHA_ABRE = {")": "(", "]": "[", "”": "“", "»": "«", "’": "‘"}
+_ABERTOS_DENTRO = {
+    "(": "o parêntese aberto", "[": "o colchete aberto", "“": "as aspas abertas",
+    "«": "as aspas « abertas", "‘": "as aspas simples abertas",
+}
+_ABERTO_SEM_FECHAR = {
+    "(": "Parêntese aberto e não fechado neste parágrafo.",
+    "[": "Colchete aberto e não fechado neste parágrafo.",
+    "“": "Aspas abertas e não fechadas neste parágrafo.",
+    "«": "Aspas « abertas e não fechadas neste parágrafo.",
+    "‘": "Aspas simples abertas e não fechadas neste parágrafo.",
+}
+_FECHA_SEM_ABRIR = {
+    ")": "Parêntese fechando sem ter sido aberto.",
+    "]": "Colchete fechando sem ter sido aberto.",
+    "”": "Aspas fechando sem ter aberto.",
+    "»": "Aspas » fechando sem ter aberto.",
+}
+_SINAIS_PAR = re.compile(r"[()\[\]“”«»‘’]")
+
+
+def _pares(texto: str) -> Iterator[Achado]:
+    """Parênteses, colchetes e aspas curvas que abrem e não fecham (ou o contrário).
+
+    Vale por parágrafo. Exceções: carinhas (:-) ;( ), marcadores de lista (a) 1) iv) ),
+    apóstrofo (d’água) e a citação de vários parágrafos, em que cada parágrafo
+    abre aspas e só o último fecha.
+    """
+    paragrafos = list(_paragrafos(texto))
+    for n, (inicio, paragrafo) in enumerate(paragrafos):
         pilha: list[tuple[str, int]] = []
-        for m in re.finditer(r"[()\[\]]", paragrafo):
+        for m in _SINAIS_PAR.finditer(paragrafo):
             sinal, i = m.group(), m.start()
-            antes = paragrafo[:i]
-            if antes.endswith((":", ";")):
+            antes, depois = paragrafo[:i], paragrafo[i + 1:]
+            pos = inicio + i
+            if sinal in "()[]" and antes.endswith((":", ";", ":-", ";-")):
                 continue  # carinha :) ;(
-            if sinal in "([":
-                pilha.append((sinal, inicio + i))
-            elif pilha and pilha[-1][0] == pares[sinal]:
+            if sinal == "‘" and antes[-1:].isalnum() and depois[:1].isalnum():
+                continue  # apóstrofo digitado com o sinal errado
+            if sinal not in _FECHA_ABRE:
+                pilha.append((sinal, pos))
+                continue
+            abre = _FECHA_ABRE[sinal]
+            if pilha and pilha[-1][0] == abre:
                 pilha.pop()
+            elif any(s == abre for s, _ in pilha):
+                # Sinais cruzados: (falou “vamos) embora”. O de dentro segue aberto
+                # e ainda pode fechar adiante; o de fora sai da pilha.
+                dentro = pilha[-1][0]
+                j = max(k for k, (s, _) in enumerate(pilha) if s == abre)
+                del pilha[j]
+                yield Achado(
+                    pos, pos + 1, "pares",
+                    f"Sinais cruzados: antes de fechar aqui, feche {_ABERTOS_DENTRO[dentro]} lá dentro.",
+                )
+            elif sinal == "’":
+                continue  # sem ‘ aberta, é apóstrofo (d’água, pingo d’)
             elif sinal == ")" and re.search(r"(?:^|\s)(?:[a-zA-Z]|\d{1,2}|[ivxIVX]{1,4})$", antes):
                 continue  # marcador de lista: a) 1) iv)
             else:
-                yield Achado(inicio + i, inicio + i + 1, "pontuacao", f"“{sinal}” fecha sem ter sido aberto.")
+                yield Achado(pos, pos + 1, "pares", _FECHA_SEM_ABRIR[sinal])
+        proximo = next((p.lstrip() for _, p in paragrafos[n + 1:] if p.strip()), "")
         for sinal, pos in pilha:
-            yield Achado(pos, pos + 1, "pontuacao", f"“{sinal}” aberto e não fechado neste parágrafo.")
+            if sinal in "“«‘" and proximo.startswith(sinal):
+                continue  # citação que continua no parágrafo seguinte
+            yield Achado(pos, pos + 1, "pares", _ABERTO_SEM_FECHAR[sinal])
 
-
-def _aspas_sem_par(texto: str) -> Iterator[Achado]:
-    for inicio, paragrafo in _paragrafos(texto):
-        abertas: list[int] = []
-        for m in re.finditer("[“”]", paragrafo):
-            if m.group() == "“":
-                abertas.append(inicio + m.start())
-            elif abertas:
-                abertas.pop()
-            else:
-                yield Achado(inicio + m.start(), inicio + m.end(), "pontuacao", "Aspas fechando sem ter aberto.")
-        for pos in abertas:
-            yield Achado(pos, pos + 1, "pontuacao", "Aspas abertas e não fechadas neste parágrafo.")
         retas = [m.start() for m in re.finditer('"', paragrafo)]
         if len(retas) % 2:
             pos = inicio + retas[-1]
-            yield Achado(pos, pos + 1, "pontuacao", "Número ímpar de aspas neste parágrafo: falta abrir ou fechar.")
+            yield Achado(pos, pos + 1, "pares", "Número ímpar de aspas retas (\") neste parágrafo: falta abrir ou fechar.")
 
 
 def _maiuscula_depois_do_ponto(texto: str) -> Iterator[Achado]:
@@ -614,6 +650,7 @@ _VERIFICACOES: dict[str, Callable[[str], Iterable[Achado]]] = {
     "redundancias": _redundancias,
     "repeticao": _repeticoes,
     "pontuacao": _pontuacao,
+    "pares": _pares,
     "aspas_tracos": _aspas_tracos,
     "espacos": _espacos,
 }

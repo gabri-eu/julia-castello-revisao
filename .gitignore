@@ -11,3 +11,6 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+
+# Glossários criados no app (dados de clientes): ficam só no computador
+dados/

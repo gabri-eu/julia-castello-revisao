@@ -49,6 +49,7 @@ class Item:
     url: str = ""
     detalhe: str = ""  # complemento curto: classe gramatical, seção, data...
     data: date | None = None  # data de publicação (posts), usada na referência
+    paginas: str = ""  # páginas na obra impressa ("46" ou "46-47"), usadas na referência
 
 
 @dataclass(frozen=True)
@@ -75,6 +76,7 @@ class Fonte:
     aviso: str = ""  # observação fixa mostrada junto do resultado
     tem_nivel2: bool = False  # True quando `_consultar` está implementado
     link_leva_termo: bool = True  # False se o site não aceita o termo pelo link
+    max_itens: int = MAX_ITENS  # itens mostrados (sinônimos mostram mais sentidos)
 
     # --- Nível 1 -----------------------------------------------------------
     def url_busca(self, termo: str) -> str:
@@ -125,7 +127,7 @@ class Fonte:
     def _mensagem_so_link(self) -> str:
         if self.link_leva_termo:
             return "Esta fonte abre direto no site."
-        return "Esta fonte abre no site; digite o termo na página de busca."
+        return "O app não consulta esta fonte: ela abre no site."
 
     def resultado_ok(
         self, termo: str, itens: list[Item], *, mensagem: str = "", termo_exibido: str = ""
@@ -135,7 +137,7 @@ class Fonte:
             "ok",
             termo,
             self.url_busca(termo_exibido or termo),
-            itens=tuple(itens[:MAX_ITENS]),
+            itens=tuple(itens[: self.max_itens]),
             mensagem=mensagem,
             termo_exibido=termo_exibido,
         )

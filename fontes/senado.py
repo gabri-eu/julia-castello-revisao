@@ -1,5 +1,11 @@
 """Manual de Comunicação da Secom do Senado Federal.
 
+A consulta é feita primeiro no próprio app, no texto do manual (edição 2023)
+extraído do PDF e guardado em dicionarios/senado_manual.json: é instantânea,
+não depende do site e traz a página do verbete. Só quando o termo não está lá
+o app recorre à busca do site (que tem seções fora do PDF, como as respostas do
+editor e o guia jurídico).
+
 Como o site funciona (conferido em dez/2026):
 - busca: /manualdecomunicacao/@@search?SearchableText=<termo> (ignora acentos);
 - a lista de resultados (`#search-results a.manual-lista__link`) traz só títulos,
@@ -16,29 +22,33 @@ from urllib.parse import quote, urlencode
 
 from bs4 import BeautifulSoup
 
-from fontes.base import MAX_ITENS, Fonte, Item, Resultado
+from fontes.base import MAX_ITENS, Item, Resultado
+from fontes.manuais import FonteManual
 from utils.http import ErroDeAcesso, baixar, baixar_pagina
 from utils.texto import encurtar, limpar_espacos, localizar, texto_de_html, trecho_com_termo
 
 BASE = "https://www12.senado.leg.br/manualdecomunicacao"
 
 
-class Senado(Fonte):
+class Senado(FonteManual):
     id = "senado"
     nome = "Manual do Senado"
-    tipo = "estilo"
+    manual = "senado_manual"  # dicionarios/senado_manual.json
     descricao = (
         "Manual de Comunicação da Secom do Senado Federal: redação, estilo, "
         "glossários e respostas do editor."
     )
     site = BASE
     obra = "Manual de Comunicação da Secom"
-    tem_nivel2 = True
+    link_leva_termo = True  # a busca do site recebe o termo
 
     def url_busca(self, termo: str) -> str:
         return f"{BASE}/@@search?" + urlencode({"SearchableText": termo}, quote_via=quote)
 
-    def _consultar(self, termo: str) -> Resultado:
+    def sem_resultado_no_manual(self, termo: str) -> Resultado:
+        return self._consultar_site(termo)
+
+    def _consultar_site(self, termo: str) -> Resultado:
         links, so_pdf = self.ler_busca(baixar(self.url_busca(termo)).content, termo)
         if not links:
             if so_pdf:

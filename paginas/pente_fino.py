@@ -33,6 +33,28 @@ def _usar_exemplo() -> None:
     st.session_state["pf_texto"] = EXEMPLO
 
 
+def _chave_categoria(categoria: str) -> str:
+    return f"pf_cat_{categoria}"
+
+
+def _marcar(categorias: set[str]) -> None:
+    for categoria in CATEGORIAS:
+        st.session_state[_chave_categoria(categoria)] = categoria in categorias
+
+
+def _barra_lateral() -> list[str]:
+    """As verificações ficam na barra lateral; devolve as marcadas."""
+    with st.sidebar:
+        st.markdown("#### O que verificar")
+        col1, col2 = st.columns(2)
+        col1.button("Marcar todas", on_click=_marcar, args=(set(CATEGORIAS),), width="stretch")
+        col2.button("Limpar", on_click=_marcar, args=(set(),), width="stretch")
+        for categoria, nome in CATEGORIAS.items():
+            st.session_state.setdefault(_chave_categoria(categoria), True)
+            st.checkbox(nome, key=_chave_categoria(categoria), persist_state="session")
+    return [c for c in CATEGORIAS if st.session_state.get(_chave_categoria(c))]
+
+
 def _visivel(trecho: str, categoria: str) -> str:
     """Mostra espaços como · quando o achado é sobre espaços."""
     if categoria in ("espacos", "aspas_tracos") or not trecho.strip():
@@ -157,21 +179,13 @@ with st.form("form_pente_fino", border=False):
 
 campo_de_arquivo("pf_texto", MAX_CARACTERES)
 
-escolhidas = st.pills(
-    "O que verificar",
-    options=list(CATEGORIAS),
-    format_func=CATEGORIAS.get,
-    selection_mode="multi",
-    default=list(CATEGORIAS),
-    key="pf_categorias",
-    persist_state="session",
-)
+escolhidas = _barra_lateral()
 
 texto = preparar(st.session_state.get("pf_texto") or "")
 if not texto.strip():
     st.caption("Quer ver como funciona?")
     st.button("Usar um texto de exemplo", on_click=_usar_exemplo, icon=":material/description:")
 elif not escolhidas:
-    st.info("Marque pelo menos uma verificação.", icon=":material/info:")
+    st.info("Marque pelo menos uma verificação na barra lateral.", icon=":material/info:")
 else:
     _mostrar_resultado(texto, escolhidas)

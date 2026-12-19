@@ -1,12 +1,14 @@
 # Mesa de Revisão
 
-App web (Python + Streamlit) com três ferramentas:
+App web (Python + Streamlit) com cinco ferramentas, pensado para uso no computador (os ajustes de cada ferramenta ficam na barra lateral):
 
-- **Busca**: digite uma palavra ou expressão e veja, lado a lado, o que dizem o VOLP da ABL, o Priberam, o Michaelis, os manuais do Estadão e do Senado, o Blog da Dad Squarisi e o Merriam-Webster (inglês). Cada fonte mostra trechos curtos, o link "Abrir na fonte" e um botão "Citar" com a referência no estilo da ABNT.
-- **Pente-fino**: cole um texto (ou envie um .docx) e veja deslizes de digitação, pontuação, grafia anterior ao Acordo de 1990, redundâncias, palavras repetidas, aspas e travessões. Cada achado vem com a explicação, a troca sugerida e um atalho para conferir o termo na Busca.
+- **Busca**: digite uma palavra ou expressão e veja, lado a lado, o que dizem o VOLP da ABL, o Priberam, o Michaelis, o Aulete, o dicionário de sinônimos do Dicio, os manuais de redação do Estadão, do Senado, da Câmara e da Presidência da República, o Blog da Dad Squarisi e o Merriam-Webster (inglês). Cada fonte mostra trechos curtos num cartão com a cor do seu grupo (ortografia, dicionários, sinônimos, estilo, inglês), o link "Abrir na fonte" e um botão "Citar" com a referência no estilo da ABNT.
+- **Pente-fino**: cole um texto (ou envie um .docx) e veja deslizes de digitação, pontuação, grafia anterior ao Acordo de 1990, redundâncias, palavras repetidas, aspas e parênteses sem par (abertos e não fechados, ou cruzados), aspas e travessões. Cada achado vem com a explicação, a troca sugerida e um atalho para conferir o termo na Busca.
+- **Consistência**: cole um texto ou envie vários arquivos da mesma publicação e veja o que foi escrito de mais de um jeito: nomes (Petrobras/Petrobrás), hífen (e-mail/email), maiúsculas (Presidente/presidente), siglas (usada antes de apresentada, Ibama/IBAMA, plural com apóstrofo), abreviações (nº/n°), números, valores, datas, horas, unidades de medida, títulos e legendas (numeração, rótulos, figuras citadas sem legenda). Cada cliente, editora ou projeto pode ter um glossário próprio (forma adotada e formas a evitar), editado na tela e exportado em .csv.
+- **Legibilidade**: escolha o público (didático por faixa etária, publicitário, editorial, técnico) e veja frases e parágrafos longos, palavras longas, voz passiva, orações encadeadas, jargão, densidade informacional e o índice de Flesch adaptado ao português, com as limitações explicadas na própria página.
 - **Contador**: caracteres com e sem espaços, palavras, laudas (2.100, 1.800, 1.400 ou 1.250 caracteres), tempo de leitura e de locução, limites de anúncios e redes sociais (inclusive uma peça por linha), SMS e palavras mais repetidas.
 
-O texto colado no Pente-fino e no Contador é analisado no próprio app: não é guardado nem repassado a outros sites. A Busca envia às fontes apenas o termo pesquisado.
+O texto colado no Pente-fino, na Consistência, na Legibilidade e no Contador é analisado no próprio app: não é guardado nem repassado a outros sites. Os glossários da Consistência ficam na pasta `dados/glossarios` do computador onde o app roda (fora do Git). A Busca envia às fontes apenas o termo pesquisado.
 
 ## Rodar no computador
 
@@ -63,11 +65,12 @@ Bom saber:
 
 ```
 app.py                 # entrada: menu com as páginas
-paginas/               # uma tela por arquivo (busca, pente_fino, contador)
+paginas/               # uma tela por arquivo (busca, pente_fino, consistencia, legibilidade, contador)
 fontes/                # uma fonte de consulta por arquivo + registro em __init__.py
-ferramentas/           # lógica do Pente-fino, do Contador e da leitura de .docx
+ferramentas/           # lógica das ferramentas (sem tela) e da leitura de .docx
 utils/                 # internet (limite de 1 consulta/s por site), cache, texto, estilo
 tests/                 # testes automáticos; fixtures/ guarda respostas reais dos sites
+dicionarios/           # manuais de redação guardados no app (Senado, Câmara, Presidência)
 docs/                  # plano original e notas técnicas das fontes
 ```
 
@@ -85,7 +88,8 @@ docs/                  # plano original e notas técnicas das fontes
 | Priberam | Até 5 acepções, locuções e notas | Usa a versão brasileira do site. |
 | Michaelis | Até 5 acepções, expressões e etimologia | |
 | Manual do Estadão | Verbetes de dúvidas, grafias, erros e crase | O manual on-line ainda usa a grafia anterior ao Acordo de 1990 (o app avisa). Não tem busca própria: o app lê as páginas por letra. |
-| Manual do Senado | Verbetes do manual | Alguns termos só aparecem nos PDFs; aí o app indica o link. |
+| Manual do Senado | Verbetes do manual (edição 2023, guardada no app), com a página | Termos fora do manual são procurados no site. |
+| Manuais da Câmara e da Presidência | Verbetes do manual (guardado no app), com a página | Não usam internet. O link abre o PDF oficial na página do verbete. |
 | Blog da Dad | Até 3 posts, com o trecho onde o termo aparece | Posts republicados aparecem uma vez só. |
 | Merriam-Webster | Definições em inglês | Precisa da chave gratuita. O site recusa acesso automático; o app usa a API oficial. |
 

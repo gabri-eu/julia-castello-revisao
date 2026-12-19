@@ -50,33 +50,51 @@ def _barra_de_limite(caracteres: int, limite: int, recomendado: bool) -> None:
         st.error(aviso, icon=":material/warning:")
 
 
-def _limites(texto: str, caracteres: int) -> None:
-    st.subheader("Limites")
-    escolha = st.selectbox(
-        "Comparar com",
-        [NENHUM, *(limite.nome for limite in LIMITES), OUTRO],
-        key="ct_limite",
-        persist_state="session",
-    )
-    limite, recomendado = None, False
-    if escolha == OUTRO:
-        limite = int(
-            st.number_input(
-                "Limite de caracteres", min_value=1, max_value=100_000, value=100, step=10,
-                key="ct_limite_outro", persist_state="session",
-            )
+def _barra_lateral() -> tuple[int, int | None, bool, bool]:
+    """Parâmetros na barra lateral: lauda, limite e "uma peça por linha"."""
+    with st.sidebar:
+        st.markdown("#### Lauda")
+        tamanho = st.radio(
+            "Tamanho da lauda",
+            TAMANHOS_DE_LAUDA,
+            format_func=lambda n: f"{numero_br(n)} caracteres",
+            key="ct_lauda",
+            persist_state="session",
+            label_visibility="collapsed",
         )
-    elif escolha != NENHUM:
-        dados = next(item for item in LIMITES if item.nome == escolha)
-        limite, recomendado = dados.caracteres, dados.recomendado
+        st.caption("Não há lauda oficial; estes são os tamanhos mais usados (caracteres com espaços).")
 
-    por_linha = st.toggle(
-        "Cada linha é uma peça",
-        key="ct_por_linha",
-        persist_state="session",
-        help="Para conferir vários títulos ou anúncios de uma vez: escreva um por linha.",
-    )
+        st.markdown("#### Limite")
+        escolha = st.selectbox(
+            "Comparar com",
+            [NENHUM, *(limite.nome for limite in LIMITES), OUTRO],
+            key="ct_limite",
+            persist_state="session",
+        )
+        limite, recomendado = None, False
+        if escolha == OUTRO:
+            limite = int(
+                st.number_input(
+                    "Limite de caracteres", min_value=1, max_value=100_000, value=100, step=10,
+                    key="ct_limite_outro", persist_state="session",
+                )
+            )
+        elif escolha != NENHUM:
+            dados = next(item for item in LIMITES if item.nome == escolha)
+            limite, recomendado = dados.caracteres, dados.recomendado
+
+        por_linha = st.toggle(
+            "Cada linha é uma peça",
+            key="ct_por_linha",
+            persist_state="session",
+            help="Para conferir vários títulos ou anúncios de uma vez: escreva um por linha.",
+        )
+    return tamanho or TAMANHOS_DE_LAUDA[0], limite, recomendado, por_linha
+
+
+def _limites(texto: str, caracteres: int, limite: int | None, recomendado: bool, por_linha: bool) -> None:
     if por_linha:
+        st.subheader("Uma peça por linha")
         pecas = linhas(texto)
         if not pecas:
             st.caption("Escreva uma peça por linha.")
@@ -97,7 +115,10 @@ def _limites(texto: str, caracteres: int) -> None:
         if passaram:
             st.error(f"{passaram} de {len(pecas)} passam do limite.", icon=":material/warning:")
     elif limite and caracteres:
+        st.subheader("Limite")
         _barra_de_limite(caracteres, limite, recomendado)
+    elif not limite:
+        st.caption("Para comparar com o limite de um anúncio ou rede social, escolha-o na barra lateral.")
 
 
 def _sms(texto: str) -> None:
@@ -152,6 +173,7 @@ st.text_area(
 st.caption("A contagem atualiza quando você clica fora da caixa.")
 campo_de_arquivo("ct_texto", MAX_CARACTERES)
 
+tamanho, limite, recomendado, por_linha = _barra_lateral()
 texto = preparar(st.session_state.get("ct_texto") or "")
 c = contar(texto)
 
@@ -162,19 +184,12 @@ with st.container(horizontal=True):
     st.metric("Parágrafos", numero_br(c.paragrafos), border=True)
 
 st.subheader("Laudas e tempo")
-tamanho = st.segmented_control(
-    "Tamanho da lauda",
-    TAMANHOS_DE_LAUDA,
-    format_func=lambda n: f"{numero_br(n)} caracteres",
-    default=TAMANHOS_DE_LAUDA[0],
-    required=True,
-    key="ct_lauda",
-    persist_state="session",
-    help="Não há lauda oficial; estes são os tamanhos mais usados (caracteres com espaços).",
-)
-laudas = c.laudas(tamanho or TAMANHOS_DE_LAUDA[0])
+laudas = c.laudas(tamanho)
 with st.container(horizontal=True):
-    st.metric("Laudas", numero_br(laudas, 2), help=f"Arredondando para cima: {math.ceil(laudas)}.", border=True)
+    st.metric(
+        "Laudas", numero_br(laudas, 2), border=True,
+        help=f"Lauda de {numero_br(tamanho)} caracteres (mude na barra lateral). Arredondando para cima: {math.ceil(laudas)}.",
+    )
     st.metric(
         "Leitura", duracao(c.leitura_s),
         help=f"Leitura silenciosa, cerca de {PALAVRAS_POR_MINUTO_LEITURA} palavras por minuto.", border=True,
@@ -185,6 +200,6 @@ with st.container(horizontal=True):
     )
     st.metric("Frases", numero_br(c.frases), help="Estimativa: abreviaturas com ponto podem contar a mais.", border=True)
 
-_limites(texto, c.caracteres)
+_limites(texto, c.caracteres, limite, recomendado, por_linha)
 _sms(texto)
 _repeticoes(texto)

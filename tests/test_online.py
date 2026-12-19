@@ -22,6 +22,8 @@ CASOS = {
     "abl": "exceção",
     "priberam": "exceção",
     "michaelis": "exceção",
+    "aulete": "exceção",
+    "sinonimos": "exceção",
     "estadao": "exceção",
     "senado": "a fim de",
     "dad": "a fim de",
@@ -45,7 +47,7 @@ def test_fonte_ainda_funciona(fonte_id):
     assert r.itens and r.itens[0].titulo and r.itens[0].trecho
 
 
-@pytest.mark.parametrize("fonte_id", ["abl", "priberam", "michaelis"])
+@pytest.mark.parametrize("fonte_id", ["abl", "priberam", "michaelis", "aulete", "sinonimos"])
 def test_palavra_inexistente_nao_e_erro(fonte_id):
     r = FONTES_POR_ID[fonte_id].buscar("xyzqwkjh")
     assert r.status == "sem_resultado", r.mensagem

@@ -9,18 +9,22 @@ A ordem da lista é a ordem em que as fontes aparecem na tela.
 from __future__ import annotations
 
 from fontes.abl import ABL
+from fontes.aulete import Aulete
 from fontes.base import Fonte, Item, Resultado
 from fontes.dad import Dad
 from fontes.estadao import Estadao
+from fontes.manuais import Camara, Presidencia
 from fontes.michaelis import Michaelis
 from fontes.mw import MerriamWebster
 from fontes.priberam import Priberam
 from fontes.senado import Senado
+from fontes.sinonimos import Sinonimos
 
 # Grupos da barra lateral, na ordem em que aparecem: tipo -> título.
 GRUPOS: dict[str, str] = {
     "ortografia": "Ortografia",
     "dicionario": "Dicionários",
+    "sinonimos": "Sinônimos",
     "estilo": "Estilo e uso",
     "ingles": "Inglês",
 }
@@ -29,8 +33,12 @@ FONTES: list[Fonte] = [
     ABL(),
     Priberam(),
     Michaelis(),
+    Aulete(),
+    Sinonimos(),
     Estadao(),
     Senado(),
+    Camara(),
+    Presidencia(),
     Dad(),
     MerriamWebster(),
 ]

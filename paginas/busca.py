@@ -14,6 +14,7 @@ import streamlit as st
 from fontes import FONTES, FONTES_POR_ID, GRUPOS, Item, Resultado
 from fontes.consulta import consultar_varias, esquecer
 from utils.texto import destacar_html, iguais, limpar_termo
+from utils.ui import botao_copiar_e_abrir, chave_cartao, css_grupos
 
 # Fontes marcadas quando a página abre pela primeira vez (o inglês fica de fora).
 FONTES_PADRAO = {f.id for f in FONTES if f.tipo != "ingles"}
@@ -72,7 +73,7 @@ def _barra_lateral() -> None:
         col1.button("Marcar todas", on_click=_marcar, args=(set(FONTES_POR_ID),), width="stretch")
         col2.button("Limpar", on_click=_marcar, args=(set(),), width="stretch")
         for tipo, titulo in GRUPOS.items():
-            st.caption(titulo)
+            st.html(f'<div class="rv-grupo rv-grupo-{tipo}">{html.escape(titulo)}</div>')
             for fonte in FONTES:
                 if fonte.tipo == tipo:
                     st.checkbox(
@@ -120,6 +121,12 @@ def _html_item(item: Item, termo: str) -> str:
 
 def _mostrar_resultado(resultado: Resultado) -> None:
     fonte = FONTES_POR_ID[resultado.fonte_id]
+    # O contêiner com chave dá ao cartão a cor do grupo da fonte (veja utils/ui.py).
+    with st.container(key=chave_cartao(fonte.tipo, fonte.id)):
+        _cartao(resultado, fonte)
+
+
+def _cartao(resultado: Resultado, fonte) -> None:
     with st.expander(_rotulo(resultado), expanded=True, icon=ICONE_STATUS[resultado.status]):
         if resultado.termo_exibido and resultado.termo_exibido.lower() != resultado.termo.lower():
             st.html(
@@ -149,8 +156,6 @@ def _mostrar_resultado(resultado: Resultado) -> None:
             )
         else:  # so_link
             st.caption(resultado.mensagem)
-            if not fonte.link_leva_termo:
-                st.code(resultado.termo, language=None)
 
         if resultado.sugestoes:
             st.caption("Será que quis dizer:")
@@ -166,9 +171,12 @@ def _mostrar_resultado(resultado: Resultado) -> None:
 
         if fonte.aviso:
             st.caption(f":material/info: {fonte.aviso}")
-        st.link_button("Abrir na fonte", resultado.url_busca, icon=":material/open_in_new:")
-        if not fonte.link_leva_termo and resultado.status != "so_link":
-            st.caption("No site, digite o termo na caixa de busca.")
+        if fonte.link_leva_termo:
+            st.link_button("Abrir na fonte", resultado.url_busca, icon=":material/open_in_new:")
+        else:
+            # O site não aceita o termo pelo link: o botão copia o termo e abre a página.
+            botao_copiar_e_abrir(resultado.termo, resultado.url_busca)
+            st.caption("No site, clique na caixa de busca, cole (Ctrl+V) e aperte Enter.")
 
 
 def _mostrar_busca(termo: str, fontes: list) -> None:
@@ -216,6 +224,7 @@ def _boas_vindas() -> None:
 
 # --- Página ------------------------------------------------------------------------------
 
+st.html(css_grupos(GRUPOS))
 _barra_lateral()
 lugar_historico = st.sidebar.container()
 

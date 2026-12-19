@@ -397,7 +397,40 @@ def test_senado_verbete_com_categoria(fixture):
     assert item.trecho.startswith("Meio de defesa do réu")
 
 
-def test_senado_completo(monkeypatch, fixture):
+def test_senado_usa_o_manual_local_sem_internet(monkeypatch):
+    def get(self, url, **kwargs):
+        raise AssertionError(f"não devia acessar a internet: {url}")
+
+    monkeypatch.setattr(requests.Session, "get", get)
+    r = Senado().buscar("a fim de")
+    assert r.status == "ok"
+    item = r.itens[0]
+    assert item.titulo == "A fim de/afim"
+    assert item.detalhe == "Redação e estilo · p. 46"
+    assert item.url.endswith("manual_comunicacao.pdf#page=46")
+    assert item.trecho.startswith("A locução a fim de equivale a para")
+    assert "O manual cita o termo em mais" in r.mensagem
+
+
+def test_senado_referencia_com_pagina():
+    from datetime import date
+
+    item = Senado().buscar("haja vista").itens[0]
+    ref = Senado().referencia(item, date(2026, 12, 19))
+    assert ref == (
+        "HAJA VISTA. In: BRASIL. Senado Federal. Secretaria de Comunicação Social. "
+        "Manual de comunicação. Brasília, DF: Senado Federal, 2023. p. 179. "
+        "Disponível em: https://www12.senado.leg.br/manualdecomunicacao/manual_comunicacao.pdf. "
+        "Acesso em: 19 dez. 2026."
+    )
+
+
+def test_senado_recorre_ao_site_quando_o_manual_nao_tem(monkeypatch, fixture):
+    from dicionarios import Dicionario
+
+    vazio = Dicionario("", "", "", "", ())
+    monkeypatch.setattr("fontes.manuais.carregar", lambda nome: vazio)
+
     def get(self, url, **kwargs):
         if "@@search" in url:
             return RespostaFalsa(fixture("senado_busca_a_fim_de.html"))
@@ -409,6 +442,57 @@ def test_senado_completo(monkeypatch, fixture):
     r = Senado().buscar("a fim de")
     assert r.status == "ok"
     assert [i.titulo for i in r.itens] == ["A fim de/afim"]
+
+
+# --- Manuais da Câmara e da Presidência (locais) ---------------------------------------
+
+
+def test_camara_usa_o_manual_local_com_pagina_impressa(monkeypatch):
+    from fontes.manuais import Camara
+
+    def get(self, url, **kwargs):
+        raise AssertionError(f"não devia acessar a internet: {url}")
+
+    monkeypatch.setattr(requests.Session, "get", get)
+    r = Camara().buscar("impessoalidade")
+    assert r.status == "ok"
+    item = r.itens[0]
+    assert item.titulo == "Impessoalidade"
+    assert item.detalhe == "Linguagem oficial · p. 9-10"
+    # O PDF da Câmara pula as páginas em branco: a página 9 impressa é a 8 do arquivo.
+    assert item.url.endswith("/content#page=8")
+
+
+def test_presidencia_paronimos_viram_verbetes_proprios():
+    from fontes.manuais import Presidencia
+
+    item = Presidencia().buscar("mandato").itens[0]
+    assert item.titulo == "Mandado/Mandato"
+    assert item.detalhe == "Vocabulário · p. 92"
+    assert item.url.endswith("manual-de-redacao.pdf#page=92")
+
+
+def test_presidencia_referencia_abnt():
+    from datetime import date
+
+    from fontes.manuais import Presidencia
+
+    fonte = Presidencia()
+    ref = fonte.referencia(fonte.buscar("vultoso").itens[0], date(2026, 12, 19))
+    assert ref.startswith(
+        "VULTOSO/VULTUOSO (P. US.). In: BRASIL. Presidência da República. Manual de redação da "
+        "Presidência da República. 3. ed., rev., atual. e ampl. Brasília, DF: "
+        "Presidência da República, 2018. p. 94. Disponível em: "
+    )
+    assert ref.endswith("Acesso em: 19 dez. 2026.")
+
+
+def test_manual_sem_o_termo():
+    from fontes.manuais import Camara
+
+    r = Camara().buscar("xyzqwkjh")
+    assert r.status == "sem_resultado"
+    assert r.mensagem == "O manual não trata deste termo."
 
 
 # --- Manual do Estadão ------------------------------------------------------------------------
@@ -568,3 +652,113 @@ def test_abl_expressao_nao_e_erro_de_grafia(fixture):
     r = ABL().interpretar(fixture("abl_vazio.json"), "a fim de")
     assert r.status == "sem_resultado"
     assert "expressões" in r.mensagem and not r.sugestoes
+
+
+# --- Aulete -------------------------------------------------------------------------------
+
+
+def test_aulete_verbete(fixture):
+    from fontes.aulete import Aulete
+
+    r = Aulete().interpretar(fixture("aulete_excecao.html"), "exceção")
+    assert r.status == "ok"
+    item = r.itens[0]
+    assert item.titulo == "exceção" and item.detalhe == "substantivo feminino"
+    assert item.trecho.startswith("1. Ação ou resultado de não incluir")
+    assert "Eles revistam" not in item.trecho  # exemplos ficam no site
+    assert "[Pl.: -ções]" in item.trecho and "[F.:" not in item.trecho
+
+
+@pytest.mark.parametrize(
+    "arquivo, digitado, registrada",
+    [("aulete_sem_acento.html", "excecao", "exceção"), ("aulete_ideia_grafia_antiga.html", "idéia", "ideia")],
+)
+def test_aulete_mostra_a_forma_registrada(fixture, arquivo, digitado, registrada):
+    from fontes.aulete import Aulete
+
+    r = Aulete().interpretar(fixture(arquivo), digitado)
+    assert r.status == "ok" and r.termo_exibido == registrada
+    assert r.itens[0].titulo == registrada
+    assert "não consta no Aulete" in r.mensagem
+
+
+def test_aulete_homonimos(fixture):
+    from fontes.aulete import Aulete
+
+    r = Aulete().interpretar(fixture("aulete_manga.html"), "manga")
+    assert [i.titulo for i in r.itens] == ["manga (1)", "manga (2)", "manga (3)"]
+    assert "Há mais 2 verbetes" in r.mensagem
+    assert "(+1 acepção no site)" in r.itens[1].trecho
+
+
+def test_aulete_inexistente(fixture):
+    from fontes.aulete import Aulete
+
+    r = Aulete().interpretar(fixture("aulete_inexistente.html"), "xyzqwkjh")
+    assert r.status == "sem_resultado" and not r.sugestoes
+
+
+def test_aulete_expressao_vem_do_verbete_principal(monkeypatch, fixture):
+    from fontes.aulete import Aulete
+
+    paginas = {"a%20fim%20de": "aulete_inexistente.html", "fim": "aulete_fim.html"}
+    pedidas = []
+
+    def get(_sessao, url, **kwargs):
+        chave = url.rsplit("/", 1)[1]
+        pedidas.append(chave)
+        return RespostaFalsa(fixture(paginas[chave]))
+
+    monkeypatch.setattr(requests.Session, "get", get)
+    r = Aulete().buscar("a fim de")
+    assert pedidas == ["a%20fim%20de", "fim"]
+    assert r.status == "ok"
+    assert [i.titulo for i in r.itens] == ["A fim de", "A fim (de)"]  # nome exato primeiro
+    assert r.itens[0].detalhe == "locução, no verbete fim"
+    assert r.itens[0].trecho.startswith("1. Com o propósito de, para")
+
+
+def test_aulete_formas_da_locucao():
+    from fontes.aulete import _formas
+
+    assert _formas("A fim (de)") == {"A fim", "A fim de"}
+    assert _formas("Fim de/do mundo") == {"Fim de mundo", "Fim do mundo"}
+
+
+# --- Sinônimos ----------------------------------------------------------------------------
+
+
+def test_sinonimos_por_sentido_com_exemplo(fixture):
+    from fontes.sinonimos import Sinonimos
+
+    r = Sinonimos().interpretar(fixture("sinonimos_ideia.html"), "ideia")
+    assert r.status == "ok" and len(r.itens) == 6
+    primeiro = r.itens[0]
+    assert primeiro.titulo == "ideia" and primeiro.detalhe == "Representação mental"
+    assert primeiro.trecho.startswith("conceito, concepção, representação")
+    assert "Exemplo: Aparentemente, minha ideia de amor" in primeiro.trecho
+    assert "Há mais 5 sentidos" in r.mensagem
+
+
+def test_sinonimos_junta_links_e_textos_soltos(fixture):
+    from fontes.sinonimos import Sinonimos
+
+    r = Sinonimos().interpretar(fixture("sinonimos_a_fim_de.html"), "a fim de")
+    # "com a finalidade de" não tem página no site (vem em <span>, não em link).
+    assert "para, com a finalidade de, com o fim de" in r.itens[0].trecho
+    assert r.itens[1].trecho.startswith("interessado em")
+
+
+def test_sinonimos_sem_acento_mostra_a_palavra(fixture):
+    from fontes.sinonimos import Sinonimos
+
+    r = Sinonimos().interpretar(fixture("sinonimos_excecao.html"), "excecao")
+    assert r.termo_exibido == "exceção"
+    assert r.itens[0].trecho == "exclusão, isenção, reserva, ressalva, restrição"
+
+
+def test_sinonimos_inexistente(fixture):
+    from fontes.sinonimos import Sinonimos
+
+    r = Sinonimos().interpretar(fixture("sinonimos_inexistente.html"), "xyzqwkjh")
+    assert r.status == "sem_resultado"

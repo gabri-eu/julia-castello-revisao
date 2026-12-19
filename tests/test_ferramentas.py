@@ -75,9 +75,41 @@ def test_travessao():
 
 
 def test_parentese_e_aspas_sem_par():
-    mensagens = [a.mensagem for a in revisar("Vagas limitadas (até sexta. Ele disse “sim.", ["pontuacao"])]
+    mensagens = [a.mensagem for a in revisar("Vagas limitadas (até sexta. Ele disse “sim.", ["pares"])]
     assert any("aberto e não fechado" in m for m in mensagens)
     assert any("Aspas abertas" in m for m in mensagens)
+
+
+@pytest.mark.parametrize(
+    "texto, trecho_da_mensagem",
+    [
+        ("Ele disse (sem pensar que era tarde.", "Parêntese aberto"),
+        ("Ele disse sem pensar) que era tarde.", "Parêntese fechando"),
+        ("Ela falou vamos embora” e saiu.", "Aspas fechando"),
+        ('Ela falou "vamos embora e saiu.', "ímpar de aspas retas"),
+        ("Ela falou ‘vamos embora e saiu.", "Aspas simples abertas"),
+        ("Ela falou «vamos embora e saiu.", "Aspas « abertas"),
+        ("Veja [o anexo e responda.", "Colchete aberto"),
+        ("Ela (falou “vamos) embora” e saiu.", "feche as aspas abertas"),
+    ],
+)
+def test_sinal_sem_par_e_apontado(texto, trecho_da_mensagem):
+    mensagens = [a.mensagem for a in revisar(texto, ["pares"])]
+    assert len(mensagens) == 1 and trecho_da_mensagem in mensagens[0]
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "Texto (com “aspas” dentro) e [colchete (aninhado)] certo.",
+        "Copo d’água e pingo d’ouro. Ela disse ‘oi’ e saiu.",
+        "Itens: a) um; b) dois; 1) três. Legal :) e triste :-(",
+        # Citação de vários parágrafos: cada um abre aspas e só o último fecha.
+        "“Primeiro parágrafo da fala.\n\n“Segundo parágrafo da mesma fala.”",
+    ],
+)
+def test_sinais_com_par_nao_sao_apontados(texto):
+    assert revisar(texto, ["pares"]) == []
 
 
 def test_nome_proprio_so_recebe_aviso():
