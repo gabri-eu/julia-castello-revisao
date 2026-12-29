@@ -1,14 +1,13 @@
 # Mesa de Revisão
 
-App web (Python + Streamlit) com cinco ferramentas, pensado para uso no computador (os ajustes de cada ferramenta ficam na barra lateral). Para quem vai usar o app, o guia completo, em linguagem simples, está em [docs/GUIA.md](docs/GUIA.md) e também na aba **Guia** do próprio app.
+App web (Python + Streamlit) com quatro ferramentas, pensado para uso no computador (os ajustes de cada ferramenta ficam na barra lateral). Para quem vai usar o app, o guia completo, em linguagem simples, está em [docs/GUIA.md](docs/GUIA.md) e também na aba **Guia** do próprio app.
 
 - **Busca**: digite uma palavra ou expressão e veja, lado a lado, o que dizem o VOLP da ABL, o Priberam, o Michaelis, o Aulete, o dicionário de sinônimos do Dicio, os manuais de redação do Estadão, do Senado, da Câmara e da Presidência da República, o Blog da Dad Squarisi e o Merriam-Webster (inglês). Cada fonte mostra trechos curtos num cartão com a cor do seu grupo (ortografia, dicionários, sinônimos, estilo, inglês), o link "Abrir na fonte" e um botão "Citar" com a referência no estilo da ABNT.
-- **Pente-fino**: cole um texto (ou envie um .docx) e veja deslizes de digitação, pontuação, grafia anterior ao Acordo de 1990, redundâncias, palavras repetidas, aspas e parênteses sem par (abertos e não fechados, ou cruzados), aspas e travessões. Cada achado vem com a explicação, a troca sugerida e um atalho para conferir o termo na Busca.
-- **Consistência**: cole um texto ou envie vários arquivos da mesma publicação e veja o que foi escrito de mais de um jeito: nomes (Petrobras/Petrobrás), hífen (e-mail/email), maiúsculas (Presidente/presidente), siglas (usada antes de apresentada, Ibama/IBAMA, plural com apóstrofo), abreviações (nº/n°), números, valores, datas, horas, unidades de medida, títulos e legendas (numeração, rótulos, figuras citadas sem legenda). Cada cliente, editora ou projeto pode ter um glossário próprio (forma adotada e formas a evitar), editado na tela e exportado em .csv.
+- **Consistência**: cole um texto ou envie vários arquivos da mesma publicação e veja o que foi escrito de mais de um jeito: nomes (Petrobras/Petrobrás), hífen (e-mail/email), maiúsculas (Presidente/presidente), siglas (usada antes de apresentada, Ibama/IBAMA, plural com apóstrofo), abreviações (nº/n°), números, valores, datas, horas, unidades de medida, títulos e legendas (numeração, rótulos, figuras citadas sem legenda). Cada cliente, editora ou projeto pode ter um glossário próprio (forma adotada e formas a evitar), editado na tela e exportado em .csv. Na mesma passada, aponta os deslizes de escrita (o antigo Pente-fino): digitação, pontuação, grafia anterior ao Acordo de 1990, redundâncias, palavras repetidas, aspas e parênteses sem par (abertos e não fechados, ou cruzados), aspas e travessões, espaços. Cada deslize vem com a explicação, a troca sugerida e um atalho para conferir o termo na Busca, e o texto pode ser visto marcado ou já corrigido.
 - **Legibilidade**: escolha o público (didático por faixa etária, publicitário, editorial, técnico) e veja frases e parágrafos longos, palavras longas, voz passiva, orações encadeadas, jargão, densidade informacional e o índice de Flesch adaptado ao português, com as limitações explicadas na própria página.
 - **Contador**: caracteres com e sem espaços, palavras, laudas (2.100, 1.800, 1.400 ou 1.250 caracteres), tempo de leitura e de locução, limites de anúncios e redes sociais (inclusive uma peça por linha), SMS e palavras mais repetidas.
 
-O texto colado no Pente-fino, na Consistência, na Legibilidade e no Contador é analisado no próprio app: não é guardado nem repassado a outros sites. Os glossários da Consistência ficam na pasta `dados/glossarios` do computador onde o app roda (fora do Git). A Busca envia às fontes apenas o termo pesquisado.
+O texto colado na Consistência, na Legibilidade e no Contador é analisado no próprio app: não é guardado nem repassado a outros sites. Os glossários da Consistência ficam na pasta `dados/glossarios` do computador onde o app roda (fora do Git). A Busca envia às fontes apenas o termo pesquisado.
 
 ## Rodar no computador
 
@@ -65,7 +64,7 @@ Bom saber:
 
 ```
 app.py                 # entrada: menu com as páginas
-paginas/               # uma tela por arquivo (busca, pente_fino, consistencia, legibilidade, contador, guia)
+paginas/               # uma tela por arquivo (busca, consistencia, legibilidade, contador, guia)
 fontes/                # uma fonte de consulta por arquivo + registro em __init__.py
 ferramentas/           # lógica das ferramentas (sem tela) e da leitura de .docx
 utils/                 # internet (limite de 1 consulta/s por site), cache, texto, estilo
@@ -78,7 +77,7 @@ docs/                  # guia de uso (GUIA.md), plano original e notas técnicas
 
 **Nova fonte:** crie `fontes/minha_fonte.py` com uma classe herdando de `Fonte` (copie `fontes/dad.py` como modelo) e acrescente-a à lista `FONTES` em `fontes/__init__.py`. Com `url_busca` ela já aparece como link; com `_consultar` passa a mostrar trechos.
 
-**Novo erro frequente ou redundância no Pente-fino:** uma linha em `ERROS_FREQUENTES` ou `REDUNDANCIAS`, em `ferramentas/pente_fino.py`. Depois, um caso em `tests/test_ferramentas.py`.
+**Novo erro frequente ou redundância nos deslizes de escrita (aba Consistência):** uma linha em `ERROS_FREQUENTES` ou `REDUNDANCIAS`, em `ferramentas/pente_fino.py`. Depois, um caso em `tests/test_ferramentas.py`.
 
 ## Limites conhecidos
 

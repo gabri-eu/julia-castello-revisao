@@ -2,7 +2,11 @@
 
 Verifica se um texto, ou vários materiais da mesma publicação, escreve as mesmas
 coisas do mesmo jeito: nomes, maiúsculas, siglas, números, datas, unidades,
-títulos e legendas, e o glossário do projeto. A lógica fica em ferramentas/consistencia.py.
+títulos e legendas, e o glossário do projeto. Na mesma passada, procura os
+deslizes de escrita (digitação, pontuação, grafia antiga, redundâncias, espaços…),
+cada um com a explicação e a troca sugerida.
+
+A lógica fica em ferramentas/consistencia.py (variações) e ferramentas/pente_fino.py (deslizes).
 """
 
 from __future__ import annotations
@@ -32,12 +36,16 @@ from ferramentas.consistencia import (
     salvar_glossario,
     verificar,
 )
+from ferramentas import pente_fino as deslizes
 from ferramentas.contador import preparar
 from ferramentas.pente_fino import contexto, numero_do_paragrafo
 
 MAX_CARACTERES = 300_000
 MAX_FORMAS = 8
 MAX_EXEMPLOS = 2
+MAX_DESLIZES_POR_CATEGORIA = 60
+# Deslizes em que vale mostrar a troca sugerida ao lado da explicação.
+COM_TROCA_VISIVEL = {"frequentes", "acordo", "redundancias", "repeticao"}
 SEM_GLOSSARIO = "Nenhum"
 # Categorias em que faz sentido guardar a decisão no glossário.
 COM_GLOSSARIO = {"grafia", "maiusculas", "termos"}
@@ -51,6 +59,9 @@ EXEMPLO = (
     "A reunião foi marcada para 19/12/2026, às 14h, e a seguinte para 5/1/27, às 15:30. A estrada "
     "tem 120 km e o trecho novo, 30km. Foram contratados três engenheiros e 5 técnicos.\n"
     "Envie seu email para o setor. Os funcionários devem ler o manual antes de 1 de março.\n"
+    "A idéia surgiu há dois anos atrás , quando a equipe decidiu repensar a auto-estima da "
+    "marca.Foi uma surpresa inesperada para todos. Quem quizer participar deve se inscrever "
+    "até o fim do mês (as vagas são limitadas.\n"
     "Figura 1 – Mapa da obra.\n"
     "Figura 3: Trecho novo\n"
     "Como mostra a Figura 2, o novo trecho reduz a viagem em 20 minutos."
@@ -68,9 +79,15 @@ def _chave_categoria(categoria: str) -> str:
     return f"cs_cat_{categoria}"
 
 
-def _marcar(categorias: set[str]) -> None:
+def _chave_deslize(categoria: str) -> str:
+    return f"cs_pf_{categoria}"
+
+
+def _marcar(todas: bool) -> None:
     for categoria in CATEGORIAS:
-        st.session_state[_chave_categoria(categoria)] = categoria in categorias
+        st.session_state[_chave_categoria(categoria)] = todas
+    for categoria in deslizes.CATEGORIAS:
+        st.session_state[_chave_deslize(categoria)] = todas
 
 
 def _criar_glossario() -> None:
@@ -83,7 +100,7 @@ def _criar_glossario() -> None:
     st.session_state["cs_novo_nome"] = ""
 
 
-def _barra_lateral() -> tuple[str, list[str]]:
+def _barra_lateral() -> tuple[str, list[str], list[str]]:
     with st.sidebar:
         st.markdown("#### Glossário do projeto")
         opcoes = [SEM_GLOSSARIO, *listar_glossarios()]
@@ -99,13 +116,19 @@ def _barra_lateral() -> tuple[str, list[str]]:
 
         st.markdown("#### O que verificar")
         col1, col2 = st.columns(2)
-        col1.button("Marcar todas", on_click=_marcar, args=(set(CATEGORIAS),), width="stretch", key="cs_todas")
-        col2.button("Limpar", on_click=_marcar, args=(set(),), width="stretch", key="cs_limpar")
+        col1.button("Marcar todas", on_click=_marcar, args=(True,), width="stretch", key="cs_todas")
+        col2.button("Limpar", on_click=_marcar, args=(False,), width="stretch", key="cs_limpar")
+        st.caption("Variações: o que aparece escrito de mais de um jeito")
         for categoria, rotulo in CATEGORIAS.items():
             st.session_state.setdefault(_chave_categoria(categoria), True)
             st.checkbox(rotulo, key=_chave_categoria(categoria), persist_state="session")
+        st.caption("Deslizes de escrita: digitação, pontuação, grafia e estilo")
+        for categoria, rotulo in deslizes.CATEGORIAS.items():
+            st.session_state.setdefault(_chave_deslize(categoria), True)
+            st.checkbox(rotulo, key=_chave_deslize(categoria), persist_state="session")
     escolhidas = [c for c in CATEGORIAS if st.session_state.get(_chave_categoria(c))]
-    return nome, escolhidas
+    escolhidos_deslizes = [c for c in deslizes.CATEGORIAS if st.session_state.get(_chave_deslize(c))]
+    return nome, escolhidas, escolhidos_deslizes
 
 
 # --- Glossário ------------------------------------------------------------------------------
@@ -235,13 +258,23 @@ def _verificar(materiais: tuple[Material, ...], categorias: tuple[str, ...],
     return verificar(list(materiais), list(categorias), list(glossario))
 
 
-# --- Resultado ------------------------------------------------------------------------------
+
+@st.cache_data(max_entries=8, show_spinner="Procurando deslizes…")
+def _revisar(textos: tuple[str, ...], categorias: tuple[str, ...]) -> list[list[deslizes.Achado]]:
+    """Deslizes de escrita de cada material (uma lista por material, na mesma ordem)."""
+    return [deslizes.revisar(texto, categorias) for texto in textos]
+
+
+# --- Resultado: variações ---------------------------------------------------------------------
+
+
+def _lugar(material: Material, inicio: int, varios: bool) -> str:
+    paragrafo = numero_do_paragrafo(material.texto, inicio)
+    return f"{material.nome} · § {paragrafo}" if varios else f"§ {paragrafo}"
 
 
 def _onde(materiais: list[Material], o, varios: bool) -> str:
-    material = materiais[o.material]
-    paragrafo = numero_do_paragrafo(material.texto, o.inicio)
-    return f"{material.nome} · § {paragrafo}" if varios else f"§ {paragrafo}"
+    return _lugar(materiais[o.material], o.inicio, varios)
 
 
 def _achado_html(achado: Achado, materiais: list[Material]) -> str:
@@ -273,37 +306,9 @@ def _achado_html(achado: Achado, materiais: list[Material]) -> str:
     )
 
 
-def _relatorio_csv(achados: list[Achado], materiais: list[Material]) -> bytes:
-    saida = io.StringIO()
-    escritor = csv.writer(saida, delimiter=";")
-    escritor.writerow(["Categoria", "Achado", "Forma", "Vezes", "Material", "Parágrafo", "Trecho", "Sugestão"])
-    for a in achados:
-        for f in a.formas:
-            for o in f.ocorrencias:
-                material = materiais[o.material]
-                antes, trecho, depois = contexto(material.texto, o, 40)
-                escritor.writerow([
-                    CATEGORIAS[a.categoria], a.titulo, f.rotulo, f.vezes, material.nome,
-                    numero_do_paragrafo(material.texto, o.inicio), f"{antes}[{trecho}]{depois}", a.sugestao,
-                ])
-    return saida.getvalue().encode("utf-8-sig")
-
-
-def _mostrar_resultado(achados: list[Achado], materiais: list[Material], glossario: str) -> None:
-    if not achados:
-        st.success("Nenhuma inconsistência encontrada nas verificações marcadas.", icon=":material/task_alt:")
-        return
-    contagem = Counter(a.categoria for a in achados)
-    chips = "".join(
-        f'<span class="pf-chip ct-palavra">{html.escape(CATEGORIAS[c])} · {contagem[c]}</span>'
-        for c in CATEGORIAS if contagem[c]
-    )
-    total = len(achados)
-    st.markdown(f"**{total} {'ponto' if total == 1 else 'pontos'} para conferir**")
-    st.html(f'<div class="pf-legenda">{chips}</div>')
+def _mostrar_variacoes(achados: list[Achado], materiais: list[Material], glossario: str) -> None:
     if glossario == SEM_GLOSSARIO:
         st.caption(":material/bookmark: Escolha ou crie um glossário na barra lateral para guardar as decisões e reaplicá-las.")
-
     for categoria, rotulo in CATEGORIAS.items():
         lista = [a for a in achados if a.categoria == categoria]
         if not lista:
@@ -321,20 +326,191 @@ def _mostrar_resultado(achados: list[Achado], materiais: list[Material], glossar
                         type="tertiary", icon=":material/bookmark_add:",
                     )
 
-    st.download_button(
-        "Baixar relatório (.csv)", _relatorio_csv(achados, materiais), file_name="consistencia.csv",
-        mime="text/csv", icon=":material/download:", on_click="ignore",
+
+# --- Resultado: deslizes de escrita -------------------------------------------------------------
+
+
+def _visivel(trecho: str, categoria: str) -> str:
+    """Mostra espaços como · quando o deslize é sobre espaços."""
+    if categoria in ("espacos", "aspas_tracos") or not trecho.strip():
+        return trecho.replace(" ", "·").replace("\u00a0", "·").replace("\t", "→")
+    return trecho
+
+
+def _lista_de_deslizes(materiais: list[Material], itens: list[tuple[int, deslizes.Achado]]) -> str:
+    varios = len(materiais) > 1
+    linhas = []
+    for indice, a in itens[:MAX_DESLIZES_POR_CATEGORIA]:
+        material = materiais[indice]
+        antes, trecho, depois = contexto(material.texto, a)
+        troca = ""
+        if a.categoria in COM_TROCA_VISIVEL and a.sugestao:
+            troca = f" → <b>{html.escape(a.sugestao)}</b>"
+        linhas.append(
+            f'<li><span class="pf-par">{html.escape(_lugar(material, a.inicio, varios))}</span>'
+            f'<span class="pf-contexto">{html.escape(antes)}'
+            f'<mark class="pf-{a.categoria}">{html.escape(_visivel(trecho, a.categoria))}</mark>'
+            f"{html.escape(depois)}</span>"
+            f'<span class="pf-msg">{html.escape(a.mensagem)}{troca}</span></li>'
+        )
+    resto = len(itens) - MAX_DESLIZES_POR_CATEGORIA
+    if resto > 0:
+        linhas.append(f'<li><span class="pf-msg">… e mais {resto} (veja na aba “Texto marcado”).</span></li>')
+    return f'<ul class="pf-lista">{"".join(linhas)}</ul>'
+
+
+def _mostrar_deslizes(materiais: list[Material], revisados: list[list[deslizes.Achado]]) -> None:
+    por_categoria: dict[str, list[tuple[int, deslizes.Achado]]] = {}
+    for indice, lista in enumerate(revisados):
+        for a in lista:
+            por_categoria.setdefault(a.categoria, []).append((indice, a))
+    for categoria, rotulo in deslizes.CATEGORIAS.items():
+        itens = por_categoria.get(categoria)
+        if not itens:
+            continue
+        with st.expander(f"{rotulo} · {len(itens)}", expanded=len(itens) <= 8):
+            st.html(_lista_de_deslizes(materiais, itens))
+            termos = list(dict.fromkeys(a.conferir for _, a in itens if a.conferir))[:12]
+            if termos:
+                st.caption("Conferir nas fontes:")
+                with st.container(horizontal=True, gap="small"):
+                    for termo in termos:
+                        st.page_link(
+                            "paginas/busca.py", label=termo, icon=":material/search:", query_params={"q": termo}
+                        )
+
+
+def _texto_marcado(texto: str, achados: list[deslizes.Achado]) -> str:
+    partes, pos = [], 0
+    for a in achados:
+        partes.append(html.escape(texto[pos:a.inicio]))
+        dica = a.mensagem + (f" → {a.sugestao}" if a.sugestao and a.sugestao.strip() else "")
+        trecho = html.escape(_visivel(texto[a.inicio:a.fim], a.categoria))
+        partes.append(f'<mark class="pf-{a.categoria}" title="{html.escape(dica)}">{trecho}</mark>')
+        pos = a.fim
+    partes.append(html.escape(texto[pos:]))
+    return f'<div class="pf-texto">{"".join(partes)}</div>'
+
+
+def _escolher_material(materiais: list[Material], revisados: list[list[deslizes.Achado]], chave: str) -> int:
+    """Com vários materiais, pergunta qual mostrar (só os que têm deslizes)."""
+    com_deslizes = [i for i, lista in enumerate(revisados) if lista]
+    if len(com_deslizes) == 1:
+        return com_deslizes[0]
+    return st.selectbox(
+        "Material", com_deslizes, format_func=lambda i: f"{materiais[i].nome} · {len(revisados[i])}", key=chave
     )
+
+
+def _mostrar_texto_marcado(materiais: list[Material], revisados: list[list[deslizes.Achado]]) -> None:
+    indice = _escolher_material(materiais, revisados, "cs_marcado_material")
+    st.caption("Os deslizes de escrita aparecem destacados. Passe o mouse sobre um trecho para ver a explicação.")
+    st.html(_texto_marcado(materiais[indice].texto, revisados[indice]))
+
+
+def _mostrar_texto_corrigido(materiais: list[Material], revisados: list[list[deslizes.Achado]]) -> None:
+    indice = _escolher_material(materiais, revisados, "cs_corrigido_material")
+    material, achados = materiais[indice], revisados[indice]
+    com_troca = sum(1 for a in achados if a.sugestao is not None)
+    st.caption(
+        f"Texto com as {com_troca} trocas sugeridas para os deslizes de escrita. Os avisos sem troca "
+        "(como parêntese sem par) e as variações ficam para você. Confira antes de usar."
+    )
+    corrigido = deslizes.corrigir(material.texto, achados)
+    st.code(corrigido, language=None, wrap_lines=True, height=320)
+    nome = "texto" if material.nome == "Texto colado" else material.nome.rsplit(".", 1)[0]
+    st.download_button(
+        "Baixar .txt",
+        corrigido.encode("utf-8"),
+        file_name=f"{nome}-corrigido.txt",
+        mime="text/plain",
+        icon=":material/download:",
+        on_click="ignore",
+        key=f"cs_baixar_corrigido_{indice}",
+    )
+
+
+# --- Resultado: tudo junto ------------------------------------------------------------------------
+
+
+def _relatorio_csv(achados: list[Achado], revisados: list[list[deslizes.Achado]],
+                   materiais: list[Material]) -> bytes:
+    saida = io.StringIO()
+    escritor = csv.writer(saida, delimiter=";")
+    escritor.writerow(["Categoria", "Achado", "Forma", "Vezes", "Material", "Parágrafo", "Trecho", "Sugestão"])
+    for a in achados:
+        for f in a.formas:
+            for o in f.ocorrencias:
+                material = materiais[o.material]
+                antes, trecho, depois = contexto(material.texto, o, 40)
+                escritor.writerow([
+                    CATEGORIAS[a.categoria], a.titulo, f.rotulo, f.vezes, material.nome,
+                    numero_do_paragrafo(material.texto, o.inicio), f"{antes}[{trecho}]{depois}", a.sugestao,
+                ])
+    for indice, lista in enumerate(revisados):
+        material = materiais[indice]
+        for a in lista:
+            antes, trecho, depois = contexto(material.texto, a, 40)
+            escritor.writerow([
+                deslizes.CATEGORIAS[a.categoria], a.mensagem, trecho, 1, material.nome,
+                numero_do_paragrafo(material.texto, a.inicio), f"{antes}[{trecho}]{depois}", a.sugestao or "",
+            ])
+    return saida.getvalue().encode("utf-8-sig")
+
+
+def _mostrar_resultado(achados: list[Achado], revisados: list[list[deslizes.Achado]],
+                       materiais: list[Material], glossario: str) -> None:
+    total_deslizes = sum(len(lista) for lista in revisados)
+    total = len(achados) + total_deslizes
+    if not total:
+        st.success("Nada encontrado nas verificações marcadas.", icon=":material/task_alt:")
+        return
+
+    contagem = Counter(a.categoria for a in achados)
+    contagem_deslizes = Counter(a.categoria for lista in revisados for a in lista)
+    chips = "".join(
+        f'<span class="pf-chip ct-palavra">{html.escape(CATEGORIAS[c])} · {contagem[c]}</span>'
+        for c in CATEGORIAS if contagem[c]
+    ) + "".join(
+        f'<span class="pf-chip pf-{c}">{html.escape(deslizes.CATEGORIAS[c])} · {contagem_deslizes[c]}</span>'
+        for c in deslizes.CATEGORIAS if contagem_deslizes[c]
+    )
+    st.markdown(f"**{total} {'ponto' if total == 1 else 'pontos'} para conferir**")
+    st.html(f'<div class="pf-legenda">{chips}</div>')
+
+    if total_deslizes:
+        aba_lista, aba_texto, aba_corrigido = st.tabs(["Lista", "Texto marcado", "Texto corrigido"])
+    else:
+        aba_lista, aba_texto, aba_corrigido = st.container(), None, None
+
+    with aba_lista:
+        if achados:
+            st.markdown("##### Variações")
+            _mostrar_variacoes(achados, materiais, glossario)
+        if total_deslizes:
+            st.markdown("##### Deslizes de escrita")
+            _mostrar_deslizes(materiais, revisados)
+        st.download_button(
+            "Baixar relatório (.csv)", _relatorio_csv(achados, revisados, materiais), file_name="consistencia.csv",
+            mime="text/csv", icon=":material/download:", on_click="ignore",
+        )
+    if aba_texto is not None:
+        with aba_texto:
+            _mostrar_texto_marcado(materiais, revisados)
+        with aba_corrigido:
+            _mostrar_texto_corrigido(materiais, revisados)
 
 
 # --- Página ------------------------------------------------------------------------------
 
-glossario_escolhido, escolhidas = _barra_lateral()
+glossario_escolhido, escolhidas, escolhidos_deslizes = _barra_lateral()
 
 st.title("Consistência")
 st.markdown(
     "Veja o que foi escrito de mais de um jeito ao longo do texto, ou entre os materiais da mesma "
-    "publicação: nomes, maiúsculas, siglas, números, datas, unidades, títulos e legendas."
+    "publicação: nomes, maiúsculas, siglas, números, datas, unidades, títulos e legendas. "
+    "Na mesma passada, o app aponta os deslizes de escrita (digitação, pontuação, grafia antiga, "
+    "redundâncias, espaços), cada um com a explicação. Nada é trocado sem você ver."
 )
 st.caption(
     ":material/lock: O texto é analisado aqui mesmo no app: não é guardado nem repassado a outros sites."
@@ -365,10 +541,15 @@ materiais = _materiais()
 if not materiais:
     st.caption("Quer ver como funciona?")
     st.button("Usar um texto de exemplo", on_click=_usar_exemplo, icon=":material/description:")
-elif not escolhidas:
+elif not escolhidas and not escolhidos_deslizes:
     st.info("Marque pelo menos uma verificação na barra lateral.", icon=":material/info:")
 else:
     if len(materiais) > 1:
         st.caption(f"Comparando {len(materiais)} materiais: {', '.join(m.nome for m in materiais)}.")
-    achados = _verificar(tuple(materiais), tuple(escolhidas), tuple(glossario))
-    _mostrar_resultado(achados, materiais, glossario_escolhido)
+    # Sem nenhuma categoria marcada, verificar() faria todas: por isso o "if".
+    achados = _verificar(tuple(materiais), tuple(escolhidas), tuple(glossario)) if escolhidas else []
+    if escolhidos_deslizes:
+        revisados = _revisar(tuple(m.texto for m in materiais), tuple(escolhidos_deslizes))
+    else:
+        revisados = [[] for _ in materiais]
+    _mostrar_resultado(achados, revisados, materiais, glossario_escolhido)

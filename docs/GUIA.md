@@ -1,6 +1,6 @@
 # Guia da Mesa de Revisão
 
-A Mesa de Revisão reúne, num só lugar, as consultas e conferências que fazem parte do dia a dia de quem revisa textos. São cinco ferramentas, cada uma numa aba do menu no alto da tela. Os ajustes de cada ferramenta ficam na barra lateral, à esquerda.
+A Mesa de Revisão reúne, num só lugar, as consultas e conferências que fazem parte do dia a dia de quem revisa textos. São quatro ferramentas, cada uma numa aba do menu no alto da tela. Os ajustes de cada ferramenta ficam na barra lateral, à esquerda.
 
 O app ajuda a encontrar o que merece atenção, mas não decide por você. Toda sugestão é um ponto para conferir, não uma correção automática.
 
@@ -28,13 +28,24 @@ Em cada cartão:
 
 Na barra lateral, marque ou desmarque as fontes que quer consultar. Ali também ficam as **buscas recentes**, para repetir uma consulta com um clique.
 
-## Pente-fino
+## Consistência
 
-**Para que serve:** passar um pente-fino no texto à procura dos deslizes mais comuns, antes ou durante a revisão.
+**Para que serve:** revisar o texto de duas formas numa só passada. A primeira encontra o que foi escrito de mais de um jeito no mesmo texto ou na mesma publicação, como um livro dividido em capítulos ou uma campanha com várias peças. A segunda procura os deslizes de escrita mais comuns: digitação, pontuação, grafia antiga, redundâncias e espaços.
 
-**Como usar:** cole o texto na caixa ou envie um arquivo do Word (.docx) ou de texto (.txt) e clique em **Passar o pente-fino**. Para ver como funciona antes, use o botão **Usar um texto de exemplo**.
+**Como usar:** cole o texto ou envie vários arquivos (.docx ou .txt) de uma vez e clique em **Verificar**. O app compara todos entre si e mostra, para cada caso, as formas encontradas, quantas vezes cada uma aparece e em quais arquivos. Para ver como funciona antes, use o botão **Usar um texto de exemplo**.
 
-O que ele procura (cada item pode ser ligado ou desligado na barra lateral):
+Na barra lateral, em **O que verificar**, cada item pode ser ligado ou desligado. Os botões **Marcar todas** e **Limpar** valem para a lista inteira.
+
+**Variações** (o que aparece escrito de mais de um jeito):
+
+- **Grafia de nomes e termos:** *Petrobras* e *Petrobrás*, *e-mail* e *email*.
+- **Maiúsculas e minúsculas:** *Presidente* e *presidente*.
+- **Siglas e abreviações:** sigla usada antes de ser apresentada, *Ibama* e *IBAMA*, plural com apóstrofo, *nº* e *n°*.
+- **Termos alternados:** palavras diferentes usadas para a mesma coisa (*site* e *sítio eletrônico*, *pessoa com deficiência* e *portador de deficiência*).
+- **Números e valores, datas e horas, unidades de medida:** números ora por extenso, ora em algarismos; *14h* e *14:00*; *km* e *quilômetros*.
+- **Títulos e legendas:** numeração que pula, rótulos diferentes, figuras citadas no texto sem legenda.
+
+**Deslizes de escrita:**
 
 - **Erros frequentes:** deslizes de digitação e de grafia muito comuns.
 - **Grafia antiga:** palavras escritas como antes do Acordo Ortográfico de 1990 (*idéia*, *vôo*, *freqüente*).
@@ -45,30 +56,19 @@ O que ele procura (cada item pode ser ligado ou desligado na barra lateral):
 - **Aspas e travessões:** mistura de tipos de aspas, hífen no lugar de travessão.
 - **Espaços:** espaços duplos ou antes de pontuação.
 
-O resultado aparece em três abas:
+Quando há deslizes, o resultado aparece em três abas:
 
-- **Lista:** cada ponto com a explicação, a troca sugerida e um atalho para conferir o termo na Busca.
-- **Texto marcado:** o texto inteiro, com os trechos destacados por cor. Passe o mouse sobre um trecho para ver a explicação.
-- **Texto corrigido:** o texto com as trocas sugeridas já aplicadas, para copiar ou baixar em .txt. Confira antes de usar.
+- **Lista:** primeiro as variações, depois os deslizes. Cada deslize vem com a explicação, a troca sugerida e um atalho para conferir o termo na Busca.
+- **Texto marcado:** o texto inteiro, com os deslizes destacados por cor. Passe o mouse sobre um trecho para ver a explicação.
+- **Texto corrigido:** o texto com as trocas sugeridas para os deslizes já aplicadas, para copiar ou baixar em .txt. As variações ficam para você decidir. Confira antes de usar.
 
-## Consistência
+Se você enviou vários arquivos, as abas **Texto marcado** e **Texto corrigido** têm uma caixa para escolher qual deles mostrar.
 
-**Para que serve:** encontrar o que foi escrito de mais de um jeito no mesmo texto ou na mesma publicação, como um livro dividido em capítulos ou uma campanha com várias peças.
-
-**Como usar:** cole o texto ou envie vários arquivos (.docx ou .txt) de uma vez. O app compara todos entre si e mostra, para cada caso, as formas encontradas, quantas vezes cada uma aparece e em quais arquivos.
-
-O que ele confere:
-
-- **Grafia de nomes e termos:** *Petrobras* e *Petrobrás*, *e-mail* e *email*.
-- **Maiúsculas e minúsculas:** *Presidente* e *presidente*.
-- **Siglas e abreviações:** sigla usada antes de ser apresentada, *Ibama* e *IBAMA*, plural com apóstrofo, *nº* e *n°*.
-- **Termos alternados:** palavras diferentes usadas para a mesma coisa (*site* e *sítio eletrônico*, *pessoa com deficiência* e *portador de deficiência*).
-- **Números e valores, datas e horas, unidades de medida:** números ora por extenso, ora em algarismos; *14h* e *14:00*; *km* e *quilômetros*.
-- **Títulos e legendas:** numeração que pula, rótulos diferentes, figuras citadas no texto sem legenda.
+Um mesmo trecho pode aparecer nas duas partes. Por exemplo, *30km* entra como variação (porque em outro lugar está *120 km*) e como deslize (falta o espaço entre o número e a unidade).
 
 **Glossário do projeto.** Cada cliente, editora ou projeto pode ter um glossário próprio: uma tabela com a forma adotada e as formas a evitar. Crie o glossário na barra lateral e preencha a tabela na tela, ou clique em **Adotar no glossário** ao lado de um achado. Nas próximas revisões, o app aponta automaticamente qualquer forma que contrarie o glossário.
 
-O glossário pode ser baixado em .csv (abre no Excel) e trazido de volta pelo mesmo caminho. É assim que se leva um glossário para outro computador, e é uma boa ideia guardar uma cópia. O relatório de cada verificação também pode ser baixado em .csv.
+O glossário pode ser baixado em .csv (abre no Excel) e trazido de volta pelo mesmo caminho. É assim que se leva um glossário para outro computador, e é uma boa ideia guardar uma cópia. O relatório de cada verificação, com as variações e os deslizes, também pode ser baixado em .csv.
 
 ## Legibilidade
 
@@ -113,7 +113,7 @@ O que ele mostra:
 
 ## Privacidade
 
-- O texto colado ou enviado no Pente-fino, na Consistência, na Legibilidade e no Contador é analisado no próprio app. Ele não é guardado nem repassado a outros sites.
+- O texto colado ou enviado na Consistência, na Legibilidade e no Contador é analisado no próprio app. Ele não é guardado nem repassado a outros sites.
 - A Busca envia às fontes só a palavra ou expressão pesquisada.
 - Os glossários da Consistência ficam guardados no app até serem apagados. Baixe o .csv para ter sua própria cópia.
 
