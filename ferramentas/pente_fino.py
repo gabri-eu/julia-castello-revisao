@@ -1,4 +1,6 @@
-"""Pente-fino: procura deslizes de digitação, pontuação e grafia num texto.
+"""Deslizes de escrita (o antigo Pente-fino): digitação, pontuação e grafia num texto.
+
+Aparece na aba Consistência, junto das variações de forma.
 
 Roda inteiro no app (nenhum site é consultado) e é conservador: só aponta o que
 quase sempre é engano. Cada achado traz a explicação e, quando dá, a troca

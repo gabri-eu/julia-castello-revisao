@@ -23,5 +23,5 @@ gatherUsageStats = false
 toolbarMode = "minimal"
 
 [server]
-# Arquivos enviados no Pente-fino e no Contador (em MB).
+# Arquivos enviados na Consistência, na Legibilidade e no Contador (em MB).
 maxUploadSize = 20

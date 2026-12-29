@@ -1,4 +1,4 @@
-"""Testes do Pente-fino, do Contador e da leitura de arquivos (sem internet)."""
+"""Testes dos deslizes de escrita (verificados na aba Consistência), do Contador e da leitura de arquivos (sem internet)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def trocas(texto: str, categorias=None) -> dict[str, str | None]:
     return {texto[a.inicio:a.fim]: a.sugestao for a in revisar(texto, categorias)}
 
 
-# --- Pente-fino: o que deve ser apontado ---------------------------------------------------
+# --- Deslizes de escrita: o que deve ser apontado ---------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -118,7 +118,7 @@ def test_nome_proprio_so_recebe_aviso():
     assert achados[0].conferir == "coreia"
 
 
-# --- Pente-fino: o que NÃO pode ser apontado -------------------------------------------------
+# --- Deslizes de escrita: o que NÃO pode ser apontado -------------------------------------------------
 
 
 @pytest.mark.parametrize(
